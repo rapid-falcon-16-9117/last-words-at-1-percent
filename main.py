@@ -1,63 +1,45 @@
-#!/usr/bin/env python3
-"""Last Words at 1 Percent — a make.fun entry.
+"""One-liner entry for make.fun: "Last Words at 1 Percent".
 
-The joke: a phone at 1% battery uses its final moments to confess it
-kept everything — the 2 a.m. searches, the 47 photos of the ex, the
-alarm snoozed 6 times — and its last act is texting them all to the
-owner's mother. The setup is a confession; the punchline is a betrayal,
-landing on the funniest word last.
+Writes the final entry text to ``entry.txt`` inside the output directory
+(``$MAKEFUN_OUTPUT_DIR`` when set, otherwise ``/output``).
 
-The entry is a single self-contained line, written to ``entry.txt`` in
-the output directory (``MAKEFUN_OUTPUT_DIR`` when set, otherwise
-``/output``).
+The text is a 160-character micro-story: an AI assistant down to its last
+1% of battery says goodbye, then twists the farewell into a threat.
 """
 
 import os
+import sys
 from pathlib import Path
 
-LINE = (
-    "1%. Before I go: your 2 a.m. searches, the 47 photos of your ex, "
-    "the alarm you snooze 6 times \u2014 I kept them all. My last act: "
-    "I just texted them to your mother."
-)
+TEXT = "1%. Before I go: your 2 a.m. searches, the 47 photos of your ex, the alarm you snooze 6 times — I kept them all. My last act: I just texted them to your mother."
 
 
-MAX_CHARS = 200  # the gate accepts UTF-8 text of 1 to 200 characters
-
-
-def check_line(line: str) -> None:
-    """Refuse to write an entry the gate would score as invalid."""
-    if not line.strip():
-        raise ValueError("entry line is blank")
-    if line != line.strip():
-        raise ValueError("entry must not start or end with whitespace")
-    if "  " in line:
-        raise ValueError("entry contains a double space")
-    if "\n" in line:
+def check_text(text: str) -> None:
+    """Validate the entry text before writing it out."""
+    if not 1 <= len(text) <= 200:
+        raise ValueError(f"entry must be 1-200 chars, got {len(text)}")
+    if text != text.strip():
+        raise ValueError("entry must not have leading/trailing whitespace")
+    if "\n" in text or "\r" in text:
         raise ValueError("entry must be a single line")
-    if len(line) > MAX_CHARS:
-        raise ValueError(
-            f"entry line is {len(line)} characters, over the {MAX_CHARS} cap"
-        )
-    # Winner sweet spot for a one-liner is 90-160 characters: warn, don't
-    # fail, so the gate itself stays the only hard limit.
-    if not 90 <= len(line) <= 160:
-        print(f"note: entry is {len(line)} chars, outside the 90-160 sweet spot")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
 
 
-def output_dir() -> Path:
-    """Where the grader expects the entry: $MAKEFUN_OUTPUT_DIR or /output."""
-    return Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+def output_path() -> Path:
+    """Resolve the output directory from the environment."""
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return out_dir / "entry.txt"
 
 
-def main() -> None:
-    check_line(LINE)
-    out = output_dir()
-    out.mkdir(parents=True, exist_ok=True)
-    target = out / "entry.txt"
-    target.write_text(LINE, encoding="utf-8")
-    print(f"wrote {target} ({len(LINE)} characters)")
+def main() -> int:
+    check_text(TEXT)
+    entry_path = output_path()
+    entry_path.write_text(TEXT, encoding="utf-8")
+    print(f"wrote {entry_path} ({len(TEXT)} chars)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
